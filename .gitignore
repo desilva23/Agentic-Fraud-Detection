@@ -1,0 +1,20 @@
+# Secrets. Never commit this one.
+.env
+
+# Environments
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Trained artefacts and generated data.
+# Both rebuild from the seeded generator:
+#   python "data generation/synthetic_data_generator.py"
+models/*.pkl
+data/*.csv
+
+# OS
+.DS_Store

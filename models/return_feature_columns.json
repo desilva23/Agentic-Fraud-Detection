@@ -1,0 +1,15 @@
+[
+  "days_to_return",
+  "refund_amount",
+  "refund_ratio",
+  "return_reason_encoded",
+  "prior_returns",
+  "prior_purchases",
+  "running_return_rate",
+  "historical_return_rate",
+  "return_rate_delta",
+  "seconds_since_prev_return",
+  "returns_last_30d",
+  "refund_sum_last_30d",
+  "membership_encoded"
+]

@@ -1,0 +1,27 @@
+{
+  "device_concentration": {
+    "baseline": 1.0,
+    "ceiling": 1.0,
+    "weight": 0.2
+  },
+  "address_concentration": {
+    "baseline": 1.0,
+    "ceiling": 3.0,
+    "weight": 0.2
+  },
+  "card_concentration": {
+    "baseline": 1.0,
+    "ceiling": 1.0,
+    "weight": 0.3
+  },
+  "card_customers_24h": {
+    "baseline": 1.0,
+    "ceiling": 1.0,
+    "weight": 0.3
+  },
+  "settled_concentration": {
+    "baseline": 2.0,
+    "ceiling": 10.0,
+    "span": 8.0
+  }
+}
