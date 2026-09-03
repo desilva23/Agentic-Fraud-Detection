@@ -13,8 +13,8 @@ __pycache__/
 # Trained artefacts and generated data.
 # Both rebuild from the seeded generator:
 #   python "data generation/synthetic_data_generator.py"
-models/*.pkl
-data/*.csv
+# models/*.pkl
+# data/*.csv
 
 # OS
 .DS_Store
