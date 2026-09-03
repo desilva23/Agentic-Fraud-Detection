@@ -2,7 +2,7 @@ import os
 import requests
 from ollama import chat as ollama_chat
 
-def chat_with_fallback(model: str, messages: list, groq_model: str = "llama-3.1-8b-instant") -> dict:
+def chat_with_fallback(model: str, messages: list, groq_model: str = "openai/gpt-oss-20b") -> dict:
     """
     Tries to use the local Ollama instance. If it fails, falls back to GroqCloud API.
     Returns a dict in the same format as ollama.chat: {"message": {"content": "..."}}
