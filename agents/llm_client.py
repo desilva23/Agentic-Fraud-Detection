@@ -14,10 +14,16 @@ def chat_with_fallback(model: str, messages: list, groq_model: str = "llama3-8b-
         )
         return response
     except Exception as e:
-        # Fallback to GroqCloud
         groq_api_key = os.environ.get("GROQ_API_KEY")
+        try:
+            import streamlit as st
+            if not groq_api_key and "GROQ_API_KEY" in st.secrets:
+                groq_api_key = st.secrets["GROQ_API_KEY"]
+        except Exception:
+            pass
+
         if not groq_api_key:
-            raise RuntimeError(f"Ollama failed ({e}) and GROQ_API_KEY is not set for fallback.")
+            raise RuntimeError(f"Ollama failed ({e}) and GROQ_API_KEY is not set in environment or Streamlit secrets.")
         
         headers = {
             "Authorization": f"Bearer {groq_api_key}",
