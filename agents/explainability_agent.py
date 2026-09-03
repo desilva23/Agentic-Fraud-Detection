@@ -9,7 +9,7 @@
 # passes the underlying facts and
 # forbids anything not present.
 
-from ollama import chat
+from agents.llm_client import chat_with_fallback as chat
 
 from pathlib import Path
 

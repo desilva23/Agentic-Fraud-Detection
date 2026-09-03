@@ -368,7 +368,7 @@ def render_actions(case, kind, key):
             except Exception as error:
                 st.session_state[note_key] = (
                     f"Case note unavailable — {type(error).__name__}: "
-                    f"{error}\n\nIs Ollama running?"
+                    f"{error}\n\nIs Ollama running or GROQ_API_KEY set?"
                 )
 
     if right.button(

@@ -1,0 +1,39 @@
+import os
+import requests
+from ollama import chat as ollama_chat
+
+def chat_with_fallback(model: str, messages: list, groq_model: str = "llama3-8b-8192") -> dict:
+    """
+    Tries to use the local Ollama instance. If it fails, falls back to GroqCloud API.
+    Returns a dict in the same format as ollama.chat: {"message": {"content": "..."}}
+    """
+    try:
+        response = ollama_chat(
+            model=model,
+            messages=messages
+        )
+        return response
+    except Exception as e:
+        # Fallback to GroqCloud
+        groq_api_key = os.environ.get("GROQ_API_KEY")
+        if not groq_api_key:
+            raise RuntimeError(f"Ollama failed ({e}) and GROQ_API_KEY is not set for fallback.")
+        
+        headers = {
+            "Authorization": f"Bearer {groq_api_key}",
+            "Content-Type": "application/json"
+        }
+        payload = {
+            "model": groq_model,
+            "messages": messages
+        }
+        resp = requests.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers=headers,
+            json=payload,
+            timeout=30
+        )
+        resp.raise_for_status()
+        content = resp.json()["choices"][0]["message"]["content"]
+        
+        return {"message": {"content": content}}
