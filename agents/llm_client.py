@@ -2,7 +2,7 @@ import os
 import requests
 from ollama import chat as ollama_chat
 
-def chat_with_fallback(model: str, messages: list, groq_model: str = "llama3-8b-8192") -> dict:
+def chat_with_fallback(model: str, messages: list, groq_model: str = "llama-3.1-8b-instant") -> dict:
     """
     Tries to use the local Ollama instance. If it fails, falls back to GroqCloud API.
     Returns a dict in the same format as ollama.chat: {"message": {"content": "..."}}
@@ -39,7 +39,9 @@ def chat_with_fallback(model: str, messages: list, groq_model: str = "llama3-8b-
             json=payload,
             timeout=30
         )
-        resp.raise_for_status()
+        if not resp.ok:
+            raise RuntimeError(f"Groq API Error ({resp.status_code}): {resp.text}")
+        
         content = resp.json()["choices"][0]["message"]["content"]
         
         return {"message": {"content": content}}
