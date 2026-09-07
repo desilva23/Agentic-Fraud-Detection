@@ -13,6 +13,7 @@ import smtplib
 from email.message import EmailMessage
 
 from integrations.base import Notifier
+from integrations.markdown import strip_markdown
 
 GROUP_ENV = {
     "fraud_ops": "ALERT_EMAIL_FRAUD_OPS",
@@ -66,7 +67,15 @@ class EmailNotifier(Notifier):
             "subject": (
                 f"[{alert.severity}] {alert.title}"
             ),
-            "body": alert.as_text()
+            # Plain SMTP has no way to render
+            # bold or headings, so the markdown
+            # the LLM wrote for the UI is
+            # converted to clean text rather
+            # than reaching the inbox as
+            # literal ** and ## characters.
+            "body": alert.as_text(
+                note_formatter=strip_markdown
+            )
         }
 
     def deliver(self, alert, payload):

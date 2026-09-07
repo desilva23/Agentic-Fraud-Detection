@@ -1,47 +1,112 @@
+
+# agents/llm_client.py
+#
+# LLM backend for the case-note writer and
+# the routing agent.
+#
+# This used to run entirely on a local
+# Ollama model (gemma2:2b), with a fallback
+# to Groq Cloud added afterward for when
+# Ollama was unreachable. Live-testing the
+# routing agent against a genuine return-
+# abuse case showed the local model
+# repeatedly failing on the primary job it
+# had, not just being unavailable: 3 of 4
+# identical runs silenced a case with an 89%
+# return rate against a 6% baseline, because
+# the model read the checkout layer's APPROVE
+# as "nothing to do" and ignored the account
+# layer's signal sitting in the same prompt.
+# A fallback path does not fix a model that
+# is reachable but wrong.
+#
+# Groq is the only active backend below. The
+# Ollama call is commented out rather than
+# deleted, in case a fully local, offline
+# setup is wanted again later.
+#
+# from ollama import chat as ollama_chat
+#
+# def chat(model="gemma2:2b", messages=None):
+#     return ollama_chat(model=model, messages=messages)
+
 import os
+
 import requests
-from ollama import chat as ollama_chat
 
-def chat_with_fallback(model: str, messages: list, groq_model: str = "openai/gpt-oss-20b") -> dict:
-    """
-    Tries to use the local Ollama instance. If it fails, falls back to GroqCloud API.
-    Returns a dict in the same format as ollama.chat: {"message": {"content": "..."}}
-    """
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+# Overridable per deployment via GROQ_MODEL.
+# gpt-oss-20b is Groq's own choice here, kept
+# as the default rather than replaced with a
+# different opinion - it is their account,
+# their quota, their evaluation of which
+# hosted model suits this job.
+DEFAULT_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+
+
+def _groq_api_key():
+
+    api_key = os.environ.get("GROQ_API_KEY")
+
+    if api_key:
+        return api_key
+
+    # ui/app.py already mirrors Streamlit Cloud's
+    # secrets into os.environ before anything
+    # else runs, so this normally never triggers.
+    # Kept as a direct fallback for any entry
+    # point (a CLI script, a test) that imports
+    # this module without going through the UI.
     try:
-        response = ollama_chat(
-            model=model,
-            messages=messages
-        )
-        return response
-    except Exception as e:
-        groq_api_key = os.environ.get("GROQ_API_KEY")
-        try:
-            import streamlit as st
-            if not groq_api_key and "GROQ_API_KEY" in st.secrets:
-                groq_api_key = st.secrets["GROQ_API_KEY"]
-        except Exception:
-            pass
+        import streamlit as st
+        if "GROQ_API_KEY" in st.secrets:
+            return st.secrets["GROQ_API_KEY"]
+    except Exception:
+        pass
 
-        if not groq_api_key:
-            raise RuntimeError(f"Ollama failed ({e}) and GROQ_API_KEY is not set in environment or Streamlit secrets.")
-        
-        headers = {
-            "Authorization": f"Bearer {groq_api_key}",
-            "Content-Type": "application/json"
-        }
-        payload = {
-            "model": groq_model,
-            "messages": messages
-        }
-        resp = requests.post(
-            "https://api.groq.com/openai/v1/chat/completions",
-            headers=headers,
-            json=payload,
-            timeout=30
+    return None
+
+
+def chat(model=None, messages=None):
+
+    """Same return shape as ollama's chat() -
+    {"message": {"content": ...}} - so neither
+    call site needed to change beyond the
+    import line."""
+
+    api_key = _groq_api_key()
+
+    if not api_key:
+        raise RuntimeError(
+            "GROQ_API_KEY is not set (checked the "
+            "environment and, where available, "
+            "Streamlit secrets)."
         )
-        if not resp.ok:
-            raise RuntimeError(f"Groq API Error ({resp.status_code}): {resp.text}")
-        
-        content = resp.json()["choices"][0]["message"]["content"]
-        
-        return {"message": {"content": content}}
+
+    response = requests.post(
+        GROQ_API_URL,
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        },
+        json={
+            "model": model or DEFAULT_MODEL,
+            "messages": messages
+        },
+        timeout=30
+    )
+
+    if not response.ok:
+        raise RuntimeError(
+            f"Groq API error ({response.status_code}): "
+            f"{response.text}"
+        )
+
+    return {
+        "message": {
+            "content":
+                response.json()["choices"][0]
+                ["message"]["content"]
+        }
+    }

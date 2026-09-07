@@ -295,3 +295,130 @@ def test_env_example_holds_no_real_secrets():
             r"(xox[baprs]-|ATATT3|AKIA)[A-Za-z0-9_-]{8,}",
             value
         ), f"{key} looks like a real credential"
+
+
+# ---------- case note formatting per channel ----------
+
+MARKDOWN_NOTE = (
+    "## Case Note: RF00183\n\n"
+    "**1. Executive Summary:**\n\n"
+    "High risk transaction.\n\n"
+    "**2. Key Risk Indicators:**\n\n"
+    "* **Amount vs. Average Spend:** 5.48x\n"
+    "* **Time Gap:** 21.4 hours"
+)
+
+
+@pytest.fixture
+def markdown_alert(alert):
+
+    alert.case_note = MARKDOWN_NOTE
+
+    return alert
+
+
+def test_email_body_has_no_raw_markdown(markdown_alert):
+
+    """The bug report: an inbox showing literal
+    ** and ## instead of formatting."""
+
+    body = EmailNotifier().render(markdown_alert)["body"]
+
+    assert "**" not in body
+    assert "##" not in body
+    assert "CASE NOTE: RF00183" in body
+    assert "Amount vs. Average Spend:" in body
+
+
+def test_jira_description_is_structured_not_literal(
+    markdown_alert
+):
+
+    from integrations.markdown import markdown_to_adf
+
+    raw = JiraNotifier().render(markdown_alert)[
+        "description"
+    ]
+
+    adf = markdown_to_adf(raw)
+
+    kinds = {node["type"] for node in adf["content"]}
+
+    assert "heading" in kinds
+    assert "bulletList" in kinds
+
+    def all_text(node):
+        if "text" in node:
+            yield node["text"]
+        for child in node.get("content", []):
+            yield from all_text(child)
+
+    flattened = "".join(all_text(adf))
+
+    assert "#" not in flattened
+    assert "*" not in flattened
+
+
+def test_slack_now_includes_a_formatted_case_note(
+    markdown_alert
+):
+
+    payload = SlackNotifier().render(markdown_alert)
+
+    note_blocks = [
+        b for b in payload["blocks"]
+        if b.get("type") == "section"
+        and "case note" in b.get("text", {}).get(
+            "text", ""
+        ).lower()
+    ]
+
+    assert note_blocks
+
+    text = note_blocks[0]["text"]["text"]
+
+    assert "**" not in text
+    assert "##" not in text
+    assert "*Case Note: RF00183*" in text
+    assert "• *Amount vs. Average Spend:*" in text
+
+
+def test_slack_case_note_is_capped_at_the_block_limit():
+
+    from integrations.slack import (
+        SlackNotifier,
+        MAX_BLOCK_CHARS
+    )
+
+    huge = Alert(
+        case_id="T1", case_type="transaction",
+        customer_id="C1", severity="LOW",
+        title="t", summary="s",
+        case_note="x" * 10_000
+    )
+
+    payload = SlackNotifier().render(huge)
+
+    note_block = [
+        b for b in payload["blocks"]
+        if b.get("type") == "section"
+        and "case note" in b.get("text", {}).get(
+            "text", ""
+        ).lower()
+    ][0]
+
+    assert len(note_block["text"]["text"]) <= (
+        MAX_BLOCK_CHARS + 200
+    )
+
+
+def test_a_missing_case_note_adds_no_extra_blocks(alert):
+
+    alert.case_note = ""
+
+    payload = SlackNotifier().render(alert)
+
+    assert not any(
+        b.get("type") == "divider"
+        for b in payload["blocks"]
+    )

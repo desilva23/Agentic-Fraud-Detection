@@ -7,7 +7,7 @@ networkx
 langgraph 
 langchain 
 python-dotenv
-ollama
+# ollama  - no longer imported; see agents/llm_client.py
 joblib
 requests
 pytest

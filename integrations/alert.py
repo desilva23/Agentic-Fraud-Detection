@@ -56,7 +56,13 @@ class Alert:
     # the standing rules put it there.
     routed_by: str = "policy"
 
-    def as_text(self, include_note=True):
+    def as_text(self, include_note=True, note_formatter=None):
+
+        """note_formatter transforms only the
+        case note - the free-text part an LLM
+        wrote in markdown. Every other field
+        here is already plain key/value text
+        with nothing to convert."""
 
         lines = [self.summary, ""]
 
@@ -84,6 +90,9 @@ class Alert:
 
         if include_note and self.case_note:
             lines.append("Investigator case note:")
-            lines.append(self.case_note)
+            note = self.case_note
+            if note_formatter:
+                note = note_formatter(note)
+            lines.append(note)
 
         return "\n".join(lines).strip()

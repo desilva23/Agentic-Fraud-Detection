@@ -9,7 +9,7 @@
 # passes the underlying facts and
 # forbids anything not present.
 
-from agents.llm_client import chat_with_fallback as chat
+from agents.llm_client import chat
 
 from pathlib import Path
 
@@ -257,7 +257,6 @@ Rules you must follow:
 """
 
     response = chat(
-        model="gemma2:2b",
         messages=[
             {
                 "role": "user",
@@ -398,7 +397,6 @@ Rules you must follow:
 """
 
     response = chat(
-        model="gemma2:2b",
         messages=[
             {
                 "role": "user",

@@ -81,7 +81,23 @@ CUSTOMER_RULES = {
         "ring_investigations"
     ),
     "RESTRICT_RETURNS": Rule(
-        "HIGH",
+        # CRITICAL, not HIGH: this sat inside
+        # the routing agent's discretion until
+        # a live test showed exactly the
+        # failure mode that discretion exists
+        # to risk. The checkout layer cannot
+        # see return abuse by design - it always
+        # reads APPROVE for these - and the
+        # model reliably read that framing as
+        # "nothing to do", silencing 3 of 4
+        # identical runs of a case with an
+        # 89% return rate against a 6%
+        # baseline. return_abuse_score is
+        # independently validated at ~91%
+        # recall / ~0.6% false positives, so
+        # it does not need a second opinion
+        # from a small model to be believed.
+        "CRITICAL",
         ("jira", "email"),
         "Return privileges to be restricted",
         "RETURN_ABUSE",

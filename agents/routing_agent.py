@@ -21,7 +21,7 @@
 import json
 import re
 
-from agents.llm_client import chat_with_fallback as chat
+from agents.llm_client import chat
 
 from orchestrator.routing import (
     Dispatch,
@@ -32,8 +32,6 @@ from orchestrator.routing import (
     TICKET_TYPES,
     EMAIL_GROUPS
 )
-
-MODEL = "gemma2:2b"
 
 SEVERITIES = ("LOW", "MEDIUM", "HIGH", "CRITICAL")
 
@@ -260,7 +258,6 @@ Choose the channels this case actually needs. Do not copy either example.
 
     try:
         response = chat(
-            model=MODEL,
             messages=[{"role": "user", "content": prompt}]
         )
 

@@ -18,3 +18,10 @@ __pycache__/
 
 # OS
 .DS_Store
+jira_smoke_test.py
+jira_smoke_test.py
+slack_smoke_test.py
+email_smoke_test.py
+first_live_case.py
+secrets.toml
+.streamlit/secrets.toml

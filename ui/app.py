@@ -22,9 +22,27 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+# On Streamlit Cloud there is no .env file at
+# all - credentials live in the app's Secrets
+# box instead, exposed as st.secrets. Every
+# channel below reads os.environ, so cloud
+# secrets are mirrored in before anything
+# else runs. Locally this block does nothing:
+# a fresh checkout has no .streamlit/secrets.toml,
+# and st.secrets raises for that rather than
+# returning empty, which is why this is guarded.
+import os
+
+try:
+    for _key, _value in st.secrets.items():
+        os.environ.setdefault(_key, str(_value))
+except Exception:
+    pass
+
 import config  # noqa: F401  - pulls .env into the environment
 
 from ui import loaders
+from ui.safety import route_button_disabled
 
 st.set_page_config(
     page_title="Fraud desk",
@@ -368,16 +386,56 @@ def render_actions(case, kind, key):
             except Exception as error:
                 st.session_state[note_key] = (
                     f"Case note unavailable — {type(error).__name__}: "
-                    f"{error}\n\nIs Ollama running or GROQ_API_KEY set?"
+                    f"{error}\n\nIs GROQ_API_KEY set?"
                 )
 
-    if right.button(
-        "Route this case",
-        key=f"btn_route_{key}",
-        width="stretch"
-    ):
-        with st.spinner("Routing agent is choosing channels…"):
-            st.session_state[route_key] = route(case, kind)
+    from integrations.base import dry_run_enabled
+
+    live = not dry_run_enabled()
+
+    confirm_key = f"confirm_live_{key}"
+
+    with right:
+
+        if live:
+
+            st.warning(
+                "**Live** — this will send a real "
+                "Slack message, Jira ticket(s) and "
+                "email(s). Nothing simulated here.",
+                icon=":material/warning:"
+            )
+
+            confirmed = st.checkbox(
+                "I understand this sends real "
+                "notifications for this case",
+                key=confirm_key
+            )
+
+        else:
+
+            confirmed = True
+
+            st.caption(
+                "Dry run — shows what would be sent "
+                "without sending anything."
+            )
+
+        if st.button(
+            "Route this case",
+            key=f"btn_route_{key}",
+            width="stretch",
+            disabled=route_button_disabled(
+                live, confirmed
+            ),
+            type="primary" if live else "secondary"
+        ):
+            with st.spinner(
+                "Routing agent is choosing channels…"
+            ):
+                st.session_state[route_key] = route(
+                    case, kind
+                )
 
     if st.session_state.get(route_key):
         render_routing(st.session_state[route_key])

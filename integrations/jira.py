@@ -12,6 +12,7 @@ import requests
 from requests.auth import HTTPBasicAuth
 
 from integrations.base import Notifier
+from integrations.markdown import markdown_to_adf
 
 # Investigation type -> issue summary prefix
 TICKET_PREFIX = {
@@ -27,25 +28,6 @@ SEVERITY_PRIORITY = {
     "MEDIUM": "Medium",
     "LOW": "Low"
 }
-
-
-def _adf(text):
-
-    # Jira v3 wants Atlassian Document Format
-    # rather than plain strings.
-    return {
-        "type": "doc",
-        "version": 1,
-        "content": [
-            {
-                "type": "paragraph",
-                "content": [
-                    {"type": "text", "text": line or " "}
-                ]
-            }
-            for line in text.split("\n")
-        ]
-    }
 
 
 class JiraNotifier(Notifier):
@@ -99,7 +81,15 @@ class JiraNotifier(Notifier):
             "summary": payload["summary"][:250],
             "issuetype": {"name": payload["issue_type"]},
             "labels": payload["labels"],
-            "description": _adf(payload["description"])
+            # The case note is written in
+            # markdown for the UI's renderer;
+            # this turns '## heading', '**bold**'
+            # and '* bullet' into real ADF
+            # nodes instead of literal symbols
+            # inside the ticket.
+            "description": markdown_to_adf(
+                payload["description"]
+            )
         }
 
         response = requests.post(

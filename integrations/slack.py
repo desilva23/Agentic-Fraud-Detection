@@ -10,6 +10,13 @@ import os
 import requests
 
 from integrations.base import Notifier
+from integrations.markdown import to_slack_mrkdwn
+
+# A section block's text is capped at 3000
+# characters by the Slack API. Case notes
+# run under that most of the time, but the
+# model is not bound to a length.
+MAX_BLOCK_CHARS = 2900
 
 SEVERITY_EMOJI = {
     "CRITICAL": ":rotating_light:",
@@ -87,6 +94,32 @@ class SlackNotifier(Notifier):
                             "text": " | ".join(alert.reasons)
                         }
                     ]
+                }
+            )
+
+        if alert.case_note:
+
+            note = to_slack_mrkdwn(alert.case_note)
+
+            if len(note) > MAX_BLOCK_CHARS:
+                note = (
+                    note[:MAX_BLOCK_CHARS].rstrip()
+                    + "… (truncated — see the full "
+                      "case note in the linked ticket)"
+                )
+
+            blocks.append({"type": "divider"})
+
+            blocks.append(
+                {
+                    "type": "section",
+                    "text": {
+                        "type": "mrkdwn",
+                        "text": (
+                            "*Investigator case note*\n"
+                            + note
+                        )
+                    }
                 }
             )
 
