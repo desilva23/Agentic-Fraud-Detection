@@ -123,7 +123,3 @@ Stated plainly rather than left implicit:
 - **No continuous learning.** No feedback loop from analyst decisions back into retraining, no drift monitoring. The one requirement from the original brief with nothing built against it.
 - **Not a live scoring service.** Serving looks up precomputed feature rows by ID; it cannot score a transaction that hasn't already been through the offline pipeline. Real-time feature computation (velocity windows, entity concentration) would be the next major piece of work.
 - **Synthetic data, not production data.** Realistic on the axes that were deliberately engineered — base rate, entity pool sizing, time-of-day structure, coordinated ring behaviour, overlapping (not disjoint) return-timing distributions — but still synthetic. Fraud patterns are fixed across the sampled year rather than evolving, which is part of why there's little drift for continuous learning to chase.
-
----
-
-Built with [Claude Code](https://claude.com/claude-code).
